@@ -1606,3 +1606,262 @@ st.markdown(
     '<div class="mis-footer">Number Quest • Manado Independent School</div>',
     unsafe_allow_html=True
 )
+# ==========================================
+# 📝 TO-DO LIST
+# ==========================================
+
+st.markdown("---")
+st.markdown(
+    '<div class="mis-hero"><div style="font-size:38px;font-weight:800;">📝 To-Do List</div><div style="font-size:17px;">Organize your tasks and stay productive.</div></div>',
+    unsafe_allow_html=True
+)
+
+if "todo_tasks" not in st.session_state:
+    st.session_state.todo_tasks = []
+
+with st.form("todo_add_form", clear_on_submit=True):
+    todo_text = st.text_input("Task", placeholder="What do you need to do?")
+    todo_priority = st.selectbox("Priority", ["Low", "Medium", "High"])
+    todo_due = st.date_input("Due date")
+    todo_add = st.form_submit_button("➕ Add Task", use_container_width=True)
+
+if todo_add:
+    if todo_text.strip():
+        st.session_state.todo_tasks.append({
+            "Task": todo_text.strip(),
+            "Priority": todo_priority,
+            "Due Date": str(todo_due),
+            "Done": False
+        })
+        st.rerun()
+    else:
+        st.warning("Please enter a task first.")
+
+if st.session_state.todo_tasks:
+    st.subheader("Your Tasks")
+
+    for i, task in enumerate(st.session_state.todo_tasks):
+        tcol1, tcol2 = st.columns([5, 1])
+
+        with tcol1:
+            old_status = task["Done"]
+
+            completed = st.checkbox(
+                f"{task['Task']} | {task['Priority']} Priority | Due {task['Due Date']}",
+                value=old_status,
+                key=f"todo_done_{i}"
+            )
+
+            st.session_state.todo_tasks[i]["Done"] = completed
+
+            # Congratulate whenever a task changes from unfinished to finished
+            if completed and not old_status:
+                st.success(f"🎉 Congratulations! You completed: {task['Task']}!")
+
+        with tcol2:
+            if st.button("🗑️", key=f"todo_delete_{i}"):
+                st.session_state.todo_tasks.pop(i)
+                st.rerun()
+
+    finished_tasks = sum(task["Done"] for task in st.session_state.todo_tasks)
+    total_tasks = len(st.session_state.todo_tasks)
+
+    st.progress(finished_tasks / total_tasks)
+    st.caption(f"{finished_tasks} out of {total_tasks} tasks completed!")
+
+    if finished_tasks == total_tasks:
+        st.balloons()
+        st.success("🏆 AMAZING! You completed ALL your tasks! Keep up the great work!")
+
+    if st.button("🧹 Clear Completed Tasks", key="todo_clear_completed"):
+        st.session_state.todo_tasks = [
+            task for task in st.session_state.todo_tasks if not task["Done"]
+        ]
+        st.rerun()
+
+else:
+    st.info("No tasks yet. Add a task above!")
+
+
+# ==========================================
+# 💰 MONEY MANAGER
+# ==========================================
+
+st.markdown("---")
+st.markdown(
+    '<div class="mis-hero"><div style="font-size:38px;font-weight:800;">💰 Money Manager</div><div style="font-size:17px;">Track your allowance, expenses, and remaining balance.</div></div>',
+    unsafe_allow_html=True
+)
+
+if "money_transactions" not in st.session_state:
+    st.session_state.money_transactions = []
+
+# Add transaction
+with st.form("money_transaction_form", clear_on_submit=True):
+
+    money_type = st.selectbox("Transaction Type", ["Allowance / Income", "Expense"])
+
+    money_amount = st.number_input(
+        "Amount (Rp)",
+        min_value=0.0,
+        step=1000.0
+    )
+
+    money_category = st.text_input(
+        "Category",
+        placeholder="e.g. Food, Transport, Allowance"
+    )
+
+    money_date = st.date_input("Transaction Date")
+    money_note = st.text_input("Note (optional)")
+
+    money_submit = st.form_submit_button(
+        "➕ Add Transaction",
+        use_container_width=True
+    )
+
+if money_submit:
+    if money_amount > 0 and money_category.strip():
+
+        st.session_state.money_transactions.append({
+            "Date": str(money_date),
+            "Type": money_type,
+            "Category": money_category.strip(),
+            "Amount (Rp)": money_amount,
+            "Note": money_note.strip()
+        })
+
+        st.success("Transaction added successfully!")
+        st.rerun()
+
+    else:
+        st.warning("Please enter an amount greater than zero and a category.")
+
+
+# ==========================================
+# 📊 MONEY SUMMARY
+# ==========================================
+
+if st.session_state.money_transactions:
+
+    money_df = pd.DataFrame(st.session_state.money_transactions)
+
+    total_allowance = money_df.loc[
+        money_df["Type"] == "Allowance / Income",
+        "Amount (Rp)"
+    ].sum()
+
+    total_expenses = money_df.loc[
+        money_df["Type"] == "Expense",
+        "Amount (Rp)"
+    ].sum()
+
+    remaining_balance = total_allowance - total_expenses
+
+    st.subheader("📊 Financial Overview")
+
+    money_col1, money_col2, money_col3 = st.columns(3)
+
+    money_col1.metric(
+        "💵 Total Allowance",
+        f"Rp {total_allowance:,.0f}"
+    )
+
+    money_col2.metric(
+        "🛒 Total Expenses",
+        f"Rp {total_expenses:,.0f}"
+    )
+
+    money_col3.metric(
+        "💰 Remaining Balance",
+        f"Rp {remaining_balance:,.0f}"
+    )
+
+
+# ==========================================
+# 📜 TRANSACTION HISTORY
+# ==========================================
+
+    st.subheader("📜 Transaction History")
+
+    for i, transaction in enumerate(st.session_state.money_transactions):
+
+        hcol1, hcol2 = st.columns([5, 1])
+
+        with hcol1:
+            if transaction["Type"] == "Expense":
+                st.markdown(
+                    f"🔴 **{transaction['Category']}** — "
+                    f"Rp {transaction['Amount (Rp)']:,.0f}"
+                )
+            else:
+                st.markdown(
+                    f"🟢 **{transaction['Category']}** — "
+                    f"Rp {transaction['Amount (Rp)']:,.0f}"
+                )
+
+            st.caption(
+                f"📅 {transaction['Date']} | "
+                f"{transaction['Type']} | "
+                f"{transaction['Note'] if transaction['Note'] else 'No note'}"
+            )
+
+        with hcol2:
+            if st.button("🗑️", key=f"money_delete_{i}"):
+                st.session_state.money_transactions.pop(i)
+                st.rerun()
+
+    # Full transaction table
+    st.subheader("📋 All Transactions")
+    st.dataframe(
+        money_df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+
+# ==========================================
+# 📥 EXPORT DIRECTLY TO MICROSOFT EXCEL
+# ==========================================
+
+from io import BytesIO
+
+excel_buffer = BytesIO()
+
+summary_df = pd.DataFrame({
+    "Financial Summary": [
+        "Total Allowance",
+        "Total Expenses",
+        "Remaining Balance"
+    ],
+    "Amount (Rp)": [
+        total_allowance,
+        total_expenses,
+        remaining_balance
+    ]
+})
+
+with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
+    money_df.to_excel(
+        writer,
+        index=False,
+        sheet_name="Transaction History"
+    )
+
+    summary_df.to_excel(
+        writer,
+        index=False,
+        sheet_name="Financial Summary"
+    )
+
+excel_buffer.seek(0)
+
+st.subheader("📥 Export to Microsoft Excel")
+
+st.download_button(
+    label="📊 Download & Open in Microsoft Excel (.xlsx)",
+    data=excel_buffer.getvalue(),
+    file_name="Money_Manager.xlsx",
+    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    use_container_width=True
+)
